@@ -1,0 +1,34 @@
+{
+  "name": "clb-teaching-editor",
+  "version": "1.0.0",
+  "description": "In-place editor for CLB Teaching course content",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "build": "electron-builder --win"
+  },
+  "build": {
+    "appId": "com.clb.teaching-editor",
+    "productName": "CLB Teaching Editor",
+    "files": [
+      "main.js",
+      "preload.js",
+      "renderer/**/*",
+      "node_modules/**/*"
+    ],
+    "win": {
+      "target": "nsis"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true
+    }
+  },
+  "devDependencies": {
+    "electron": "^28.0.0",
+    "electron-builder": "^24.0.0"
+  },
+  "dependencies": {
+    "marked": "^13.0.0"
+  }
+}

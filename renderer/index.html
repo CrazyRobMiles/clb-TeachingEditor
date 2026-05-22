@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CLB Course Editor</title>
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: { extend: { colors: { gray: { 850: '#18202e' } } } }
+    };
+  </script>
+
+  <!-- CodeMirror 5 -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/theme/material-darker.min.css">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/markdown/markdown.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/python/python.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/edit/matchbrackets.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/edit/closebrackets.js"></script>
+
+  <!-- Marked (from local node_modules after npm install) -->
+  <script src="../node_modules/marked/marked.min.js"></script>
+
+  <link rel="stylesheet" href="style.css">
+</head>
+<body class="bg-gray-900 text-gray-100 h-screen flex flex-col overflow-hidden">
+
+  <!-- ── Topbar ───────────────────────────────────────────────────────────── -->
+  <header class="flex items-center justify-between px-4 h-12 bg-gray-800 border-b border-gray-700 shrink-0">
+    <span class="text-blue-400 font-semibold text-sm tracking-wide select-none">CLB Course Editor</span>
+    <div class="flex gap-2 items-center">
+      <button id="btn-new-chapter"
+        class="px-3 py-1.5 text-xs bg-gray-700 hover:bg-gray-600 rounded border border-gray-600 transition-colors cursor-pointer">
+        + New Chapter
+      </button>
+      <button id="btn-new-lab"
+        class="px-3 py-1.5 text-xs bg-gray-700 hover:bg-gray-600 rounded border border-gray-600 transition-colors cursor-pointer">
+        + New Lab
+      </button>
+      <button id="btn-save"
+        class="px-4 py-1.5 text-xs bg-blue-600 hover:bg-blue-500 disabled:opacity-40 disabled:cursor-not-allowed rounded font-semibold transition-colors cursor-pointer"
+        disabled>
+        Save
+      </button>
+      <button id="btn-settings"
+        class="px-2 py-1.5 text-gray-500 hover:text-gray-300 transition-colors cursor-pointer"
+        title="Settings">⚙</button>
+    </div>
+  </header>
+
+  <!-- ── Body ─────────────────────────────────────────────────────────────── -->
+  <div class="flex flex-1 overflow-hidden">
+
+    <!-- Sidebar -->
+    <aside class="w-56 bg-gray-900 border-r border-gray-700 flex flex-col shrink-0 overflow-hidden">
+      <div id="sidebar-tree" class="flex-1 overflow-y-auto py-2 text-sm"></div>
+    </aside>
+
+    <!-- Editor area -->
+    <main class="flex-1 flex flex-col overflow-hidden">
+
+      <!-- Empty state -->
+      <div id="empty-state" class="flex-1 flex items-center justify-center">
+        <div class="text-center text-gray-500 select-none">
+          <div class="text-5xl mb-4">📚</div>
+          <p class="text-lg font-medium mb-1 text-gray-400">Select a lab to edit</p>
+          <p class="text-sm">or click <strong class="text-gray-300">+ New Lab</strong> to create one</p>
+        </div>
+      </div>
+
+      <!-- Exercise editor (hidden until exercise selected) -->
+      <div id="exercise-editor" class="flex-1 flex flex-col overflow-hidden hidden">
+
+        <!-- Tab bar -->
+        <div class="flex border-b border-gray-700 bg-gray-800 shrink-0 px-1 pt-1 gap-0.5 items-end">
+          <button class="tab-btn" data-tab="metadata">Metadata</button>
+          <button class="tab-btn" data-tab="pages">Pages</button>
+          <button class="tab-btn" data-tab="code">Code</button>
+          <button class="tab-btn" data-tab="tutor">Tutor</button>
+          <button class="tab-btn" data-tab="images">Images</button>
+          <div style="flex:1"></div>
+          <button id="btn-prev" class="tab-nav-btn" title="Previous lab" disabled>◀ Prev</button>
+          <button id="btn-next" class="tab-nav-btn" title="Next lab" disabled>Next ▶</button>
+        </div>
+
+        <!-- Tab panels -->
+        <div class="flex-1 overflow-hidden relative">
+          <div id="tab-metadata" class="tab-panel absolute inset-0 overflow-y-auto p-5"></div>
+          <div id="tab-pages"    class="tab-panel absolute inset-0 hidden flex"></div>
+          <div id="tab-code"     class="tab-panel absolute inset-0 hidden flex flex-col"></div>
+          <div id="tab-tutor"    class="tab-panel absolute inset-0 overflow-y-auto p-5 hidden"></div>
+          <div id="tab-images"   class="tab-panel absolute inset-0 overflow-y-auto p-5 hidden"></div>
+        </div>
+
+      </div>
+    </main>
+  </div>
+
+  <!-- ── Modal overlay ────────────────────────────────────────────────────── -->
+  <div id="modal-overlay" class="fixed inset-0 bg-black/70 hidden z-50 flex items-center justify-center">
+    <div id="modal-box" class="bg-gray-800 border border-gray-600 rounded-xl w-[500px] max-h-[85vh] overflow-y-auto shadow-2xl p-6"></div>
+  </div>
+
+  <!-- ── Toasts ────────────────────────────────────────────────────────────── -->
+  <div id="toast-container" class="fixed bottom-4 right-4 flex flex-col gap-2 z-50 pointer-events-none"></div>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
